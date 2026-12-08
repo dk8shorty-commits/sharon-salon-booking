@@ -45,4 +45,8 @@ window.SHARON_CONFIG = {
 
 ## GitHub Pages
 
-저장소 → Settings → Pages → Source: `Deploy from a branch`, Branch: `main` / `/(root)`.
+- 사이트: <https://dk8shorty-commits.github.io/sharon-salon-booking/>
+- 게시 브랜치: **`gh-pages`** / `/(root)` (Settings → Pages)
+- `main` 은 원본 보관용입니다. **수정한 내용은 `main` 과 `gh-pages` 두 브랜치에 모두 올려야 사이트에 반영됩니다.**
+  (`git push origin main` 후 `git push origin main:gh-pages`)
+- 저장소 Settings → Pages 에서 Branch 를 `main` 으로 바꾸면 `gh-pages` 없이 `main` 푸시만으로 반영됩니다.
