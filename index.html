@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#B4664C">
+<meta name="description" content="샤론미용실 예약 — 전화 없이 간편하게 예약하세요.">
+<title>샤론미용실 예약</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="샤론 예약">
+<link rel="stylesheet" href="./styles.css">
+<!-- OneSignal 웹 푸시 SDK (권한 요청은 '알림 받기' 버튼을 눌렀을 때만 합니다) -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="topbar">
+    <div class="brandline">
+      <img class="brand-logo" src="./icons/icon-192.png" alt="" width="44" height="44">
+      <div class="brand-text">
+        <div class="brand-name" id="brandName">샤론미용실</div>
+        <div class="brand-sub" id="brandAddr">전북 전주시 덕진구 인후3길 10-2</div>
+      </div>
+      <a class="icon-phone" id="topPhone" href="tel:0632466912" aria-label="미용실에 전화하기">📞</a>
+    </div>
+    <ol class="stepper" id="stepper" aria-label="예약 단계">
+      <li data-step="1"><span>1</span><em>성별</em></li>
+      <li data-step="2"><span>2</span><em>시술</em></li>
+      <li data-step="3"><span>3</span><em>날짜·시간</em></li>
+      <li data-step="4"><span>4</span><em>정보</em></li>
+    </ol>
+  </header>
+
+  <main class="wrap">
+    <p class="badge-demo" id="demoBadge" hidden>데모 모드 · 실제 예약은 저장되지 않아요</p>
+    <div class="loading" id="loading">불러오는 중…</div>
+
+    <!-- 1단계 · 성별 -->
+    <section class="step" id="step1" hidden>
+      <h1 class="q">예약을 도와드릴게요</h1>
+      <p class="q-sub">어떤 시술을 받으실지 먼저 알려주세요.</p>
+
+      <div class="gender-grid">
+        <button type="button" class="choice gender" data-gender="남자">
+          <span class="choice-emoji" aria-hidden="true">👨</span>
+          <span class="choice-title">남자</span>
+          <span class="choice-sub">커트 · 펌 · 염색</span>
+        </button>
+        <button type="button" class="choice gender" data-gender="여자">
+          <span class="choice-emoji" aria-hidden="true">👩</span>
+          <span class="choice-title">여자</span>
+          <span class="choice-sub">커트 · 펌 · 염색</span>
+        </button>
+      </div>
+
+      <button type="button" class="link-btn" id="openLookup">🔎 내 예약 확인하기</button>
+
+      <div class="push-card">
+        <div class="push-text">
+          <b>예약 확정 소식을 알림으로</b>
+          <span id="pushNote">알림을 허용하면 확정될 때 바로 알려드려요. 허용하지 않아도 예약은 그대로 진행됩니다.</span>
+        </div>
+        <button type="button" class="push-btn" id="pushBtn">🔔 알림 받기</button>
+      </div>
+
+      <div class="notice">
+        <strong>예약 안내</strong>
+        <p>결제는 방문 후 <b>현금 또는 계좌이체</b>로 진행됩니다.</p>
+        <p>매주 <b>수요일</b>은 정기 휴무입니다.</p>
+      </div>
+    </section>
+
+    <!-- 2단계 · 시술 -->
+    <section class="step" id="step2" hidden>
+      <button type="button" class="back" data-back="1">← 성별 다시 선택</button>
+      <h1 class="q">시술을 선택해 주세요</h1>
+      <p class="q-sub" id="genderHint">가격과 걸리는 시간을 보고 골라주세요.</p>
+
+      <div class="svc-list" id="svcList"></div>
+
+      <div class="notice">
+        <strong>꼭 확인해 주세요</strong>
+        <p>머리 길이·숱·모발 상태에 따라 <b>추가 요금이 발생할 수 있습니다.</b></p>
+        <p>결제는 방문 후 <b>현금 또는 계좌이체</b>로 진행됩니다.</p>
+        <p>표시된 시간은 대략적인 소요 시간입니다.</p>
+      </div>
+    </section>
+
+    <!-- 3단계 · 날짜와 시간 -->
+    <section class="step" id="step3" hidden>
+      <button type="button" class="back" data-back="2">← 시술 다시 선택</button>
+      <h1 class="q">날짜와 시간을 선택해 주세요</h1>
+      <p class="q-sub" id="svcSummary"></p>
+
+      <div class="cal-card">
+        <div class="cal-head">
+          <button type="button" class="cal-nav" id="prevMonth" aria-label="이전 달">‹</button>
+          <div class="cal-title" id="calTitle">2026년 12월</div>
+          <button type="button" class="cal-nav" id="nextMonth" aria-label="다음 달">›</button>
+        </div>
+        <div class="cal-week" aria-hidden="true">
+          <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+        </div>
+        <div class="cal-grid" id="calGrid" role="grid" aria-label="예약 날짜 선택"></div>
+        <div class="cal-legend">
+          <span><i class="dot dot-sel"></i>선택</span>
+          <span><i class="dot dot-off"></i>예약 불가</span>
+          <span><i class="dot dot-closed"></i>휴무</span>
+        </div>
+      </div>
+
+      <div class="slots-area" id="slotArea" hidden>
+        <h2 class="slots-title" id="slotTitle"></h2>
+        <div class="slot-grid" id="slotGrid"></div>
+        <p class="hint" id="slotHint"></p>
+      </div>
+
+      <div class="nextbar" id="nextbar" hidden>
+        <button type="button" class="primary-btn" id="toStep4" disabled>예약자 정보 입력하기</button>
+      </div>
+    </section>
+
+    <!-- 4단계 · 예약자 정보 -->
+    <section class="step" id="step4" hidden>
+      <button type="button" class="back" data-back="3">← 날짜·시간 다시 선택</button>
+      <h1 class="q">예약자 정보를 알려주세요</h1>
+
+      <div class="summary" id="summary"></div>
+
+      <form id="bookForm" novalidate>
+        <div class="field">
+          <label for="cName">이름</label>
+          <input id="cName" name="name" type="text" inputmode="text" autocomplete="name"
+                 placeholder="예) 김순자" maxlength="20" required>
+        </div>
+
+        <div class="field">
+          <label for="cPhone">연락처</label>
+          <input id="cPhone" name="phone" type="tel" inputmode="numeric" autocomplete="tel"
+                 placeholder="010-1234-5678" maxlength="13" required>
+          <p class="hint">확정 안내를 받으실 번호를 적어주세요.</p>
+        </div>
+
+        <div class="field">
+          <label for="cMemo">요청사항 <span class="opt">(선택)</span></label>
+          <input id="cMemo" name="memo" type="text" placeholder="예) 오전에 하고 싶어요" maxlength="80">
+        </div>
+
+        <label class="checkline" for="cConsent">
+          <input id="cConsent" name="consent" type="checkbox">
+          <span>
+            <b>개인정보 수집·이용에 동의합니다.</b>
+            <span class="checkline-sub">이름과 연락처는 예약 확인과 안내 목적으로만 사용하며, 다른 용도로 쓰거나 제3자에게 제공하지 않습니다.</span>
+          </span>
+        </label>
+
+        <p class="form-error" id="formError" role="alert" hidden></p>
+
+        <button type="submit" class="primary-btn" id="submitBtn">예약 요청 보내기</button>
+      </form>
+
+      <button type="button" class="link-btn" id="openLookup2">🔎 내 예약 확인하기</button>
+    </section>
+
+    <!-- 5단계 · 완료 -->
+    <section class="step" id="step5" hidden>
+      <div class="done">
+        <div class="done-check" aria-hidden="true">✓</div>
+        <h1 class="done-title">예약 요청을 보냈어요</h1>
+        <p class="done-sub">사장님이 확인한 뒤 <b>확정</b>으로 바뀝니다.<br>보통 영업시간 안에 확인해 드려요.</p>
+
+        <div class="ticket">
+          <div class="ticket-label">예약번호</div>
+          <div class="ticket-no" id="doneId">—</div>
+          <div class="ticket-status"><span class="status-pill wait" id="doneStatus">확인 대기</span></div>
+        </div>
+
+        <div class="done-info" id="doneInfo"></div>
+
+        <div class="push-card">
+          <div class="push-text">
+            <b>확정되면 알림으로 알려드릴까요?</b>
+            <span id="pushNote2">아래 버튼을 누르면 이 예약의 확정·취소 소식을 알림으로 받아요.</span>
+          </div>
+          <button type="button" class="push-btn" id="pushBtn2">🔔 알림 받기</button>
+        </div>
+
+        <div class="notice soft">
+          <p>예약 내용은 <b>전화번호 + 예약번호</b>로 확인하실 수 있어요.<br>급하시면 미용실로 전화 주세요.</p>
+        </div>
+
+        <a class="phone-btn" href="tel:0632466912">📞 미용실 전화하기 <span>063-246-6912</span></a>
+        <button type="button" class="ghost-btn" id="openLookup3">🔎 내 예약 확인하기</button>
+        <button type="button" class="link-btn" id="restart">처음으로 돌아가기</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="phone-bar">
+    <a class="phone-btn" href="tel:0632466912" id="bottomPhone">📞 미용실 전화하기 <span>063-246-6912</span></a>
+  </nav>
+</div>
+
+<!-- 내 예약 확인 -->
+<div class="sheet-backdrop" id="lookupSheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lookupTitle">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <h2 id="lookupTitle">내 예약 확인</h2>
+    <p class="sheet-sub">예약하실 때 적은 전화번호와 예약번호(또는 이름)를 넣어주세요.</p>
+
+    <div class="field">
+      <label for="lkPhone">전화번호</label>
+      <input id="lkPhone" type="tel" inputmode="numeric" placeholder="010-1234-5678" maxlength="13">
+    </div>
+    <div class="field">
+      <label for="lkQuery">예약번호 또는 이름</label>
+      <input id="lkQuery" type="text" placeholder="예) S261209-123 또는 김순자" maxlength="20">
+    </div>
+
+    <p class="form-error" id="lkError" role="alert" hidden></p>
+    <button type="button" class="primary-btn" id="lkSubmit">조회하기</button>
+
+    <div class="lk-result" id="lkResult"></div>
+
+    <button type="button" class="ghost-btn" id="lkClose">닫기</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="./config.js"></script>
+<script src="./push.js"></script>
+<script src="./demo.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

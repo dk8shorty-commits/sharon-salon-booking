@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3A2E29">
+<meta name="robots" content="noindex, nofollow">
+<title>샤론미용실 · 사장님 화면</title>
+<link rel="manifest" href="./manifest-manage.json">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="샤론 관리">
+<link rel="stylesheet" href="./styles.css">
+<!-- OneSignal 웹 푸시 SDK (권한 요청은 '알림 받기' 버튼을 눌렀을 때만 합니다) -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+</head>
+<body>
+
+<div class="app manage">
+
+  <!-- PIN 잠금 화면 -->
+  <section class="pin-screen" id="pinScreen">
+    <div class="pin-icon" aria-hidden="true">🔒</div>
+    <h1>사장님 화면</h1>
+    <p>예약을 관리하려면 PIN 4자리를 입력해 주세요.</p>
+
+    <div class="pin-dots" id="pinDots" aria-hidden="true">
+      <i></i><i></i><i></i><i></i>
+    </div>
+    <div class="pin-msg" id="pinMsg" role="alert"></div>
+
+    <div class="keypad" id="keypad">
+      <button type="button" data-key="1">1</button>
+      <button type="button" data-key="2">2</button>
+      <button type="button" data-key="3">3</button>
+      <button type="button" data-key="4">4</button>
+      <button type="button" data-key="5">5</button>
+      <button type="button" data-key="6">6</button>
+      <button type="button" data-key="7">7</button>
+      <button type="button" data-key="8">8</button>
+      <button type="button" data-key="9">9</button>
+      <button type="button" class="fn" data-key="clear">지우기</button>
+      <button type="button" data-key="0">0</button>
+      <button type="button" class="fn" data-key="close">나가기</button>
+    </div>
+
+    <p class="pin-foot" id="pinFoot">PIN은 구글 Apps Script 스크립트 속성에서 관리합니다.</p>
+  </section>
+
+  <!-- 관리 화면 -->
+  <div id="adminApp" hidden>
+    <header class="topbar">
+      <div class="brandline">
+        <img class="brand-logo" src="./icons/icon-192.png" alt="" width="44" height="44">
+        <div class="brand-text">
+          <div class="manage-title">샤론미용실 · 사장님 화면</div>
+          <div class="manage-sub" id="todayLine"></div>
+        </div>
+        <button type="button" class="icon-phone" id="lockBtn" aria-label="잠그기" title="잠그기">🔒</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab on" data-tab="res" role="tab">예약 관리</button>
+      <button type="button" class="tab" data-tab="hours" role="tab">영업·휴무</button>
+      <button type="button" class="tab" data-tab="svc" role="tab">시술·가격</button>
+    </nav>
+
+    <!-- 예약 관리 -->
+    <section class="panel" id="panel-res">
+      <div class="push-card">
+        <div class="push-text">
+          <b>새 예약 알림</b>
+          <span id="adminPushNote">알림을 켜면 새 예약이 들어올 때 바로 알려드려요.</span>
+        </div>
+        <button type="button" class="push-btn" id="adminPushBtn">🔔 알림 받기</button>
+      </div>
+
+      <div class="chips" id="resChips">
+        <button type="button" class="chip on" data-filter="확인대기">확인 대기 <span class="cnt" data-cnt="확인대기">0</span></button>
+        <button type="button" class="chip" data-filter="확정">확정 <span class="cnt" data-cnt="확정">0</span></button>
+        <button type="button" class="chip" data-filter="취소">취소 <span class="cnt" data-cnt="취소">0</span></button>
+        <button type="button" class="chip" data-filter="전체">전체 <span class="cnt" data-cnt="전체">0</span></button>
+      </div>
+      <div class="res-list" id="resList">
+        <div class="empty">불러오는 중…</div>
+      </div>
+    </section>
+
+    <!-- 영업·휴무 -->
+    <section class="panel" id="panel-hours" hidden>
+      <div class="set-card">
+        <h2>기본 영업시간</h2>
+        <div class="two-col">
+          <div class="field">
+            <label for="openTime">영업 시작</label>
+            <select id="openTime"></select>
+          </div>
+          <div class="field">
+            <label for="closeTime">영업 종료</label>
+            <select id="closeTime"></select>
+          </div>
+        </div>
+        <p class="hint">예약은 30분 단위로 받습니다. 마지막 예약은 종료 시간 전에 끝나야 합니다.</p>
+        <button type="button" class="primary-btn" id="saveHours" style="margin-top:12px">영업시간 저장</button>
+      </div>
+
+      <div class="set-card">
+        <h2>정기 휴무 요일</h2>
+        <div class="week-row" id="weekRow">
+          <button type="button" class="wd sun" data-dow="0">일</button>
+          <button type="button" class="wd" data-dow="1">월</button>
+          <button type="button" class="wd" data-dow="2">화</button>
+          <button type="button" class="wd" data-dow="3">수</button>
+          <button type="button" class="wd" data-dow="4">목</button>
+          <button type="button" class="wd" data-dow="5">금</button>
+          <button type="button" class="wd" data-dow="6">토</button>
+        </div>
+        <p class="hint">선택한 요일은 예약 달력에서 자동으로 막힙니다.</p>
+        <button type="button" class="primary-btn" id="saveClosed" style="margin-top:12px">휴무 요일 저장</button>
+      </div>
+
+      <div class="set-card">
+        <h2>추가 휴무일</h2>
+        <div class="two-col">
+          <div class="field">
+            <label for="holDate">날짜</label>
+            <input type="date" id="holDate">
+          </div>
+          <div class="field">
+            <label for="holReason">사유 (선택)</label>
+            <input type="text" id="holReason" placeholder="예) 명절 휴무" maxlength="30">
+          </div>
+        </div>
+        <button type="button" class="primary-btn" id="addHoliday" style="margin-top:12px">휴무일 추가</button>
+        <div id="holidayList"></div>
+      </div>
+    </section>
+
+    <!-- 시술·가격 -->
+    <section class="panel" id="panel-svc" hidden>
+      <div class="seg" id="svcGender">
+        <button type="button" class="on" data-gender="남자">남자</button>
+        <button type="button" data-gender="여자">여자</button>
+      </div>
+
+      <div id="svcEditList"></div>
+
+      <div class="add-svc">
+        <h3>새 시술 추가</h3>
+        <div class="field">
+          <label for="newName">시술 이름</label>
+          <input type="text" id="newName" placeholder="예) 볼륨매직" maxlength="20">
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="newPrice">가격(원)</label>
+            <input type="number" id="newPrice" inputmode="numeric" placeholder="60000" min="0" step="1000">
+          </div>
+          <div class="field">
+            <label for="newDur">소요시간</label>
+            <select id="newDur"></select>
+          </div>
+        </div>
+        <button type="button" class="primary-btn" id="addSvc" style="margin-top:12px">추가하기</button>
+      </div>
+    </section>
+
+    <div class="manage-foot">
+      <a href="./index.html">손님 예약 화면 보기</a>
+      <button type="button" id="logoutBtn">로그아웃</button>
+    </div>
+  </div>
+
+  <div class="pin-screen" id="bootScreen">
+    <div class="loading">불러오는 중…</div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="./config.js"></script>
+<script src="./push.js"></script>
+<script src="./demo.js"></script>
+<script src="./manage.js"></script>
+</body>
+</html>
