@@ -27,7 +27,11 @@ window.SharonDemo = (function () {
     { service_id: 'W-05', gender: '여자', name: '매직', price: 100000, duration_min: 180, active: true, sort_order: 5 }
   ];
 
-  var DEFAULT_CFG = { open_time: '08:00', close_time: '19:00', closed_weekdays: [3], slot_min: 30 };
+  var DEFAULT_CFG = {
+    open_time: '08:00', close_time: '19:00', closed_weekdays: [3], slot_min: 30,
+    cancel_limit_hours: 24,
+    confirm_message: '주차 : 건물 뒤편 주차장을 이용해 주세요.\n입구 : 1층 정문으로 들어오시면 됩니다.\n예약 시간 5분 전에 도착하시면 바로 시작할 수 있어요.'
+  };
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function dateKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -51,25 +55,80 @@ window.SharonDemo = (function () {
       write(K.res, [
         { reservation_id: 'S' + addDays(1).replace(/-/g, '').slice(2) + '-301', created_at: addDays(-1) + ' 09:12:00',
           customer_name: '김영희', phone: '01011112222', gender: '여자', service_id: 'W-02', service_name: '펌',
-          price: 80000, duration_min: 120, date: addDays(1), time: '10:00', status: '확정', memo: '' },
+          price: 80000, duration_min: 120, date: addDays(1), time: '10:00', status: '확정', memo: '', source: 'qr' },
         { reservation_id: 'S' + addDays(2).replace(/-/g, '').slice(2) + '-302', created_at: addDays(-1) + ' 15:40:00',
           customer_name: '박순자', phone: '01033334444', gender: '여자', service_id: 'W-03', service_name: '염색',
           price: 60000, duration_min: 90, date: addDays(2), time: '14:00', status: '확인대기', memo: '' },
         { reservation_id: 'S' + addDays(5).replace(/-/g, '').slice(2) + '-303', created_at: addDays(-2) + ' 11:05:00',
           customer_name: '이만수', phone: '01055556666', gender: '남자', service_id: 'M-01', service_name: '커트',
-          price: 15000, duration_min: 30, date: addDays(5), time: '11:00', status: '확정', memo: '' }
+          price: 15000, duration_min: 30, date: addDays(5), time: '11:00', status: '확정', memo: '', source: 'qr' }
       ]);
     }
   }
 
   function services() { return read(K.svc, SEED_SERVICES.slice()); }
-  function settings() { return read(K.cfg, DEFAULT_CFG); }
+  function settings() {
+    var saved = read(K.cfg, {});
+    return Object.assign({}, DEFAULT_CFG, saved || {});
+  }
   function holidays() { return read(K.hol, []); }
   function reservations() { return read(K.res, []); }
 
   function fail(error, message) { return { ok: false, error: error, message: message }; }
 
   function toMin(t) { var p = String(t || '0:0').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+
+  /* ---------- 유입 경로·취소 규정 (실제 서버 Code.gs 와 같은 규칙) ---------- */
+
+  function normSource(v) {
+    return String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
+  }
+
+  function dayNumber(key) {
+    var p = String(key || '').split('-');
+    var y = +p[0], m = +p[1], d = +p[2];
+    if (!y || !m || !d) return NaN;
+    return Math.round(Date.UTC(y, m - 1, d) / 86400000);
+  }
+
+  function minutesUntil(date, time) {
+    var now = new Date();
+    var today = dateKey(now);
+    return (dayNumber(date) - dayNumber(today)) * 1440 + toMin(time) - (now.getHours() * 60 + now.getMinutes());
+  }
+
+  function deadlineText(absMin) {
+    var day = Math.floor(absMin / 1440);
+    var min = absMin - day * 1440;
+    var dt = new Date(day * 86400000);
+    var days = ['일', '월', '화', '수', '목', '금', '토'];
+    var h = Math.floor(min / 60), mm = min % 60;
+    var ap = h < 12 ? '오전' : '오후';
+    var hh = h % 12; if (hh === 0) hh = 12;
+    return (dt.getUTCMonth() + 1) + '월 ' + dt.getUTCDate() + '일(' + days[dt.getUTCDay()] + ') ' + ap + ' ' + hh + ':' + pad(mm);
+  }
+
+  function cancelState(r, cfg) {
+    if (r.status === '취소') return { can: false, code: 'ALREADY_CANCELLED', reason: '이미 취소된 예약입니다.' };
+    var mins = minutesUntil(r.date, r.time);
+    if (!(mins > 0)) return { can: false, code: 'PAST_RESERVATION', reason: '지난 예약은 취소할 수 없습니다.' };
+    var limit = Number(cfg.cancel_limit_hours) || 0;
+    if (limit > 0 && mins < limit * 60) {
+      return {
+        can: false,
+        code: 'TOO_LATE',
+        reason: '취소는 방문 ' + limit + '시간 전까지만 가능합니다. 급하시면 미용실로 전화해 주세요.'
+      };
+    }
+    return { can: true, code: '', until: deadlineText(dayNumber(r.date) * 1440 + toMin(r.time) - limit * 60) };
+  }
+
+  function cancelPolicy(cfg) {
+    var h = Number(cfg.cancel_limit_hours) || 0;
+    if (h <= 0) return '예약 시간 전까지는 언제든 직접 취소할 수 있습니다.';
+    if (h % 24 === 0) return '방문 ' + (h / 24) + '일 전(' + h + '시간 전)까지 직접 취소할 수 있습니다. 이후에는 미용실로 전화해 주세요.';
+    return '방문 ' + h + '시간 전까지 직접 취소할 수 있습니다. 이후에는 미용실로 전화해 주세요.';
+  }
 
   function activeOn(list, date, time, duration) {
     var s = toMin(time), e = s + Number(duration);
@@ -148,7 +207,9 @@ window.SharonDemo = (function () {
         date: p.date,
         time: p.time,
         status: '확인대기',
-        memo: String(p.memo || '').trim()
+        memo: String(p.memo || '').trim(),
+        source: normSource(p.source),
+        cancelled_by: ''
       };
       all.push(row);
       write(K.res, all);
@@ -166,15 +227,45 @@ window.SharonDemo = (function () {
       }).sort(function (a, b) {
         return (b.date + b.time).localeCompare(a.date + a.time);
       });
+      var cfgNow = settings();
       return {
         ok: true,
+        cancel_limit_hours: Number(cfgNow.cancel_limit_hours) || 0,
+        cancel_policy: cancelPolicy(cfgNow),
         reservations: found.map(function (r) {
+          var cs = cancelState(r, cfgNow);
           return {
             reservation_id: r.reservation_id, date: r.date, time: r.time,
-            service_name: r.service_name, price: r.price, status: r.status, created_at: r.created_at
+            service_name: r.service_name, price: r.price, status: r.status, created_at: r.created_at,
+            source: r.source || '', cancelled_by: r.cancelled_by || '',
+            can_cancel: cs.can, cancel_reason: cs.reason || '', cancel_until: cs.until || '',
+            notice: r.status === '확정' ? String(cfgNow.confirm_message || '') : ''
           };
         })
       };
+    }
+
+    if (action === 'cancel') {
+      var cPhone = String(p.phone || '').replace(/\D/g, '');
+      var cId = String(p.reservation_id || '').trim();
+      if (cPhone.length < 9) return fail('BAD_PHONE', '전화번호를 정확히 입력해 주세요.');
+      if (!cId) return fail('NOT_FOUND', '예약을 찾을 수 없습니다.');
+
+      var cList = reservations();
+      var cHit = null;
+      cList.forEach(function (r) {
+        if (!cHit && r.reservation_id === cId && String(r.phone).replace(/\D/g, '') === cPhone) cHit = r;
+      });
+      if (!cHit) return fail('NOT_FOUND', '예약을 찾을 수 없습니다.');
+
+      var cCfg = settings();
+      var cs2 = cancelState(cHit, cCfg);
+      if (!cs2.can) return fail(cs2.code || 'CANNOT_CANCEL', cs2.reason);
+
+      cHit.status = '취소';
+      cHit.cancelled_by = '손님';
+      write(K.res, cList);
+      return { ok: true, reservation_id: cHit.reservation_id, status: '취소', cancelled_by: '손님', cancel_policy: cancelPolicy(cCfg) };
     }
 
     /* ---------- 알림 연결 ---------- */
@@ -208,11 +299,16 @@ window.SharonDemo = (function () {
 
       if (action === 'admin.data') {
         return { ok: true, reservations: reservations(), services: services(), settings: settings(), holidays: holidays() };
-      }
-      if (action === 'admin.status') {
+      }      if (action === 'admin.status') {
         var list = reservations(), hit = false;
         list.forEach(function (r) {
-          if (r.reservation_id === p.reservation_id) { r.status = p.status; hit = true; }
+          if (r.reservation_id === p.reservation_id) {
+            var prev = r.status;
+            r.status = p.status;
+            if (p.status === '취소' && prev !== '취소') r.cancelled_by = '사장님';
+            if (p.status !== '취소') r.cancelled_by = '';
+            hit = true;
+          }
         });
         if (!hit) return fail('NOT_FOUND', '예약을 찾을 수 없습니다.');
         write(K.res, list);
@@ -223,8 +319,11 @@ window.SharonDemo = (function () {
         if (p.open_time) c.open_time = p.open_time;
         if (p.close_time) c.close_time = p.close_time;
         if (Array.isArray(p.closed_weekdays)) c.closed_weekdays = p.closed_weekdays;
+        if (p.slot_min != null) c.slot_min = Number(p.slot_min) || c.slot_min;
+        if (p.cancel_limit_hours != null) c.cancel_limit_hours = Math.max(0, Math.min(168, Number(p.cancel_limit_hours) || 0));
+        if (p.confirm_message != null) c.confirm_message = String(p.confirm_message).replace(/\r\n/g, '\n').trim().slice(0, 500);
         write(K.cfg, c);
-        return { ok: true };
+        return { ok: true, settings: c };
       }
       if (action === 'admin.holiday.add') {
         var hs = holidays().filter(function (h) { return h.date !== p.date; });

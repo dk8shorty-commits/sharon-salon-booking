@@ -1181,6 +1181,173 @@ button { cursor: pointer; }
   padding: 6px 8px;
 }
 
+/* ============================================================
+   P1 고도화 (2026-12-09) — 홈 화면 추가 안내 · 셀프 취소 · 유입 경로
+   ============================================================ */
+
+/* 아이폰 홈 화면 추가 안내 배너 */
+.install-banner {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px 1fr 28px;
+  gap: 10px;
+  align-items: start;
+  background: #FFF6EC;
+  border: 1px solid #EED9C4;
+  border-left: 5px solid var(--brand);
+  border-radius: var(--radius-sm);
+  padding: 12px 12px 10px;
+  margin: 0 0 14px;
+  box-shadow: var(--shadow);
+}
+
+.install-icon { font-size: 1.5rem; line-height: 1.2; }
+
+.install-text { min-width: 0; }
+.install-text b { display: block; font-size: .88rem; font-weight: 800; color: var(--ink); }
+.install-text span { display: block; font-size: .76rem; color: var(--ink-soft); margin-top: 3px; line-height: 1.5; }
+.install-text span b { display: inline; font-size: inherit; }
+
+.install-x {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: #F3E4D5;
+  border-radius: 50%;
+  color: #8A6A52;
+  font-size: .8rem;
+  line-height: 1;
+}
+
+.install-never {
+  grid-column: 1 / -1;
+  justify-self: end;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-size: .72rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 2px 2px 0;
+}
+
+/* 취소 규정 문구 */
+.cancel-policy {
+  background: #FAF6F0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: .78rem;
+  color: var(--ink-soft);
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+
+.cancel-policy:empty { display: none; }
+
+/* 확정 안내(주차·입구) */
+.confirm-notice {
+  background: var(--ok-soft);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-top: 10px;
+  font-size: .82rem;
+  color: #245C45;
+  line-height: 1.55;
+}
+
+.confirm-notice b { display: block; font-size: .78rem; color: var(--ok); margin-bottom: 3px; }
+.confirm-notice span { display: block; white-space: pre-line; }
+
+/* 손님 셀프 취소 버튼 */
+.lk-cancel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-strong);
+}
+
+.cancel-btn {
+  align-self: flex-start;
+  background: var(--paper);
+  border: 1px solid #E4BFBB;
+  color: var(--danger);
+  border-radius: 10px;
+  font-size: .84rem;
+  font-weight: 800;
+  padding: 8px 14px;
+  min-height: 40px;
+}
+
+.cancel-btn:active { background: var(--danger-soft); }
+.cancel-btn:disabled { opacity: .5; }
+
+.cancel-until { font-size: .72rem; color: var(--muted); }
+.cancel-closed { font-size: .74rem; color: var(--muted); margin: 8px 0 0; line-height: 1.5; }
+
+/* 유입 경로(사장님 화면) */
+.src-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: .68rem;
+  font-weight: 800;
+  vertical-align: 2px;
+}
+
+.src-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: .74rem;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+
+.src-stats b { color: var(--ink-soft); }
+.src-stats .src-pill {
+  background: #F6EFE8;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 2px 9px;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.cancel-tag {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: .68rem;
+  font-weight: 700;
+  color: #8C7A6D;
+}
+
+/* 긴 안내 문구 입력 */
+.field textarea {
+  width: 100%;
+  background: var(--paper);
+  border: 2px solid var(--line-strong);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: .95rem;
+  line-height: 1.55;
+  min-height: 108px;
+  resize: vertical;
+}
+
+.field textarea:focus { border-color: var(--brand); outline: none; }
+
+.field select.slim {
+  min-height: 52px;
+  font-size: .95rem;
+}
+
 /* ---------------- 좁은 화면 ---------------- */
 
 @media (max-width: 380px) {

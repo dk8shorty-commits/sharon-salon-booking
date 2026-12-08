@@ -20,7 +20,7 @@
     gender: '남자',
     reservations: [],
     services: [],
-    settings: { open_time: '08:00', close_time: '19:00', closed_weekdays: [3], slot_min: 30 },
+    settings: { open_time: '08:00', close_time: '19:00', closed_weekdays: [3], slot_min: 30, cancel_limit_hours: 24, confirm_message: '' },
     holidays: [],
     closed: [3]
   };
@@ -56,6 +56,31 @@
     return m + '분';
   }
   function digits(v) { return String(v || '').replace(/\D/g, ''); }
+
+  function sourceLabel(src) {
+    var s = String(src || '').trim().toLowerCase();
+    if (!s) return '';
+    if (s === 'qr') return 'QR';
+    if (s === 'insta' || s === 'instagram') return '인스타';
+    if (s === 'kakao' || s === 'kakaotalk') return '카카오';
+    if (s === 'naver' || s === 'blog') return '네이버';
+    if (s === 'link') return '링크';
+    return s;
+  }
+
+  function limitLabel(h) {
+    h = Number(h) || 0;
+    if (h === 0) return '방문 전까지 언제든';
+    if (h % 24 === 0) return h / 24 + '일 전 (' + h + '시간)';
+    return h + '시간 전';
+  }
+
+  function cancelPolicyText() {
+    var h = Number(st.settings.cancel_limit_hours) || 0;
+    if (h <= 0) return '손님은 예약 시간 전까지 언제든 직접 취소할 수 있습니다.';
+    if (h % 24 === 0) return '손님은 방문 ' + (h / 24) + '일 전(' + h + '시간 전)까지 직접 취소할 수 있습니다.';
+    return '손님은 방문 ' + h + '시간 전까지 직접 취소할 수 있습니다.';
+  }
 
   function toast(msg) {
     var el = $('toast');
@@ -260,6 +285,8 @@
       cntEls[i].textContent = key === '전체' ? counts['전체'] : (counts[key] || 0);
     }
 
+    renderSourceStats();
+
     var list = st.filter === '전체' ? st.reservations.slice()
       : st.reservations.filter(function (r) { return r.status === st.filter; });
     var s = sortReservations(list);
@@ -277,6 +304,24 @@
     bindCardButtons();
   }
 
+  /* 유입 경로별 건수 — QR 포스터를 붙인 뒤 몇 건이 들어오는지 바로 보입니다. */
+  function renderSourceStats() {
+    var el = $('srcStats');
+    if (!el) return;
+    if (!st.reservations.length) { el.innerHTML = ''; return; }
+
+    var counts = {};
+    st.reservations.forEach(function (r) {
+      var k = r.source ? sourceLabel(r.source) : '직접';
+      counts[k] = (counts[k] || 0) + 1;
+    });
+
+    var keys = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+    el.innerHTML = '<b>유입 경로</b>' + keys.map(function (k) {
+      return '<span class="src-pill">' + esc(k) + ' ' + counts[k] + '</span>';
+    }).join('');
+  }
+
   function card(r) {
     var cls = r.status === '확정' ? 'confirm' : (r.status === '취소' ? 'cancel' : 'wait');
     var pill = r.status === '확정' ? '<span class="status-pill confirm">확정</span>'
@@ -286,9 +331,12 @@
     if (r.status !== '확정') actions += '<button type="button" class="btn-s ok" data-act="confirm" data-id="' + esc(r.reservation_id) + '">확정</button>';
     if (r.status !== '취소') actions += '<button type="button" class="btn-s no" data-act="cancel" data-id="' + esc(r.reservation_id) + '">취소</button>';
 
+    var src = r.source ? '<span class="src-badge">' + esc(sourceLabel(r.source)) + '</span>' : '';
+    var who = r.status === '취소' && r.cancelled_by === '손님' ? '<span class="cancel-tag">손님 직접 취소</span>' : '';
+
     return '<article class="res-card ' + cls + '">' +
       '<div class="res-top"><div class="res-when">' + fmtDateKo(r.date) + '<small>' + fmtTime(r.time) + '</small></div>' + pill + '</div>' +
-      '<div class="res-who"><b>' + esc(r.customer_name) + '</b> · ' + esc(r.gender) + '</div>' +
+      '<div class="res-who"><b>' + esc(r.customer_name) + '</b> · ' + esc(r.gender) + src + who + '</div>' +
       '<div class="res-meta">' + esc(r.service_name) + ' · ' + won(r.price) + ' · 약 ' + durText(r.duration_min) +
       ' · ' + esc(r.reservation_id) + '</div>' +
       (r.memo ? '<div class="res-meta">요청: ' + esc(r.memo) + '</div>' : '') +
@@ -327,6 +375,35 @@
       var dow = Number(wds[i].getAttribute('data-dow'));
       wds[i].classList.toggle('on', st.closed.indexOf(dow) !== -1);
     }
+
+    renderNoticeSettings();
+  }
+
+  /* 안내·취소 탭 */
+  function renderNoticeSettings() {
+    var msgEl = $('confirmMessage');
+    if (msgEl && !msgEl._editing) {
+      msgEl.value = String(st.settings.confirm_message || '');
+      updateMsgCount();
+    }
+
+    var sel = $('cancelLimit');
+    if (sel) {
+      var cur = Number(st.settings.cancel_limit_hours);
+      if (isNaN(cur)) cur = 24;
+      var opts = [0, 1, 2, 3, 6, 12, 24, 48, 72, 168];
+      if (opts.indexOf(cur) === -1) opts.push(cur);
+      opts.sort(function (a, b) { return a - b; });
+      sel.innerHTML = opts.map(function (h) {
+        return '<option value="' + h + '"' + (h === cur ? ' selected' : '') + '>' + limitLabel(h) + '</option>';
+      }).join('');
+    }
+
+    if ($('cancelPreview')) $('cancelPreview').textContent = cancelPolicyText();
+  }
+
+  function updateMsgCount() {
+    if ($('msgCount')) $('msgCount').textContent = String(($('confirmMessage').value || '').length);
   }
 
   function fillTimes(sel, value) {
@@ -465,7 +542,7 @@
       tabs[j].addEventListener('click', function () {
         st.tab = this.getAttribute('data-tab');
         for (var k = 0; k < tabs.length; k++) tabs[k].classList.toggle('on', tabs[k] === this);
-        ['res', 'hours', 'svc'].forEach(function (t) {
+        ['res', 'hours', 'svc', 'notice'].forEach(function (t) {
           $('panel-' + t).hidden = t !== st.tab;
         });
         window.scrollTo({ top: 0 });
@@ -547,6 +624,44 @@
 
     $('lockBtn').addEventListener('click', doLogout);
     $('logoutBtn').addEventListener('click', doLogout);
+
+    /* 안내·취소 탭 */
+    var msgEl = $('confirmMessage');
+    if (msgEl) {
+      msgEl.addEventListener('input', function () {
+        this._editing = true;
+        updateMsgCount();
+      });
+    }
+
+    if ($('saveMessage')) {
+      $('saveMessage').addEventListener('click', function () {
+        var btn = this;
+        var text = $('confirmMessage').value;
+        btn.disabled = true;
+        admin('admin.settings', { confirm_message: text }).then(function (d) {
+          if (d && d.settings) st.settings = d.settings;
+          $('confirmMessage')._editing = false;
+          toast('확정 안내 문구를 저장했습니다.');
+          return loadData();
+        }).catch(function (err) { toast(err.message || '저장하지 못했어요.'); })
+          .then(function () { btn.disabled = false; });
+      });
+    }
+
+    if ($('saveCancel')) {
+      $('saveCancel').addEventListener('click', function () {
+        var btn = this;
+        var h = Number($('cancelLimit').value);
+        btn.disabled = true;
+        admin('admin.settings', { cancel_limit_hours: h }).then(function (d) {
+          if (d && d.settings) st.settings = d.settings;
+          toast('취소 규정을 저장했습니다.');
+          return loadData();
+        }).catch(function (err) { toast(err.message || '저장하지 못했어요.'); })
+          .then(function () { btn.disabled = false; });
+      });
+    }
   }
 
   function doLogout() {

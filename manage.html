@@ -65,6 +65,7 @@
       <button type="button" class="tab on" data-tab="res" role="tab">예약 관리</button>
       <button type="button" class="tab" data-tab="hours" role="tab">영업·휴무</button>
       <button type="button" class="tab" data-tab="svc" role="tab">시술·가격</button>
+      <button type="button" class="tab" data-tab="notice" role="tab">안내·취소</button>
     </nav>
 
     <!-- 예약 관리 -->
@@ -76,6 +77,8 @@
         </div>
         <button type="button" class="push-btn" id="adminPushBtn">🔔 알림 받기</button>
       </div>
+
+      <div class="src-stats" id="srcStats"></div>
 
       <div class="chips" id="resChips">
         <button type="button" class="chip on" data-filter="확인대기">확인 대기 <span class="cnt" data-cnt="확인대기">0</span></button>
@@ -164,6 +167,31 @@
           </div>
         </div>
         <button type="button" class="primary-btn" id="addSvc" style="margin-top:12px">추가하기</button>
+      </div>
+    </section>
+
+    <!-- 안내·취소 -->
+    <section class="panel" id="panel-notice" hidden>
+      <div class="set-card">
+        <h2>확정 안내 문구</h2>
+        <p class="hint" style="margin:-4px 0 12px">손님이 <b>확정된 예약</b>을 조회할 때와 확정 알림에 함께 나갑니다. 주차·입구·준비사항을 적어 주세요.</p>
+        <div class="field">
+          <label for="confirmMessage">안내 문구</label>
+          <textarea id="confirmMessage" maxlength="500" placeholder="예) 주차 : 건물 뒤편 주차장&#10;입구 : 1층 정문&#10;예약 5분 전에 도착해 주세요."></textarea>
+          <p class="hint"><span id="msgCount">0</span>/500자 · 줄바꿈도 그대로 나갑니다.</p>
+        </div>
+        <button type="button" class="primary-btn" id="saveMessage" style="margin-top:4px">안내 문구 저장</button>
+      </div>
+
+      <div class="set-card">
+        <h2>손님 셀프 취소</h2>
+        <div class="field">
+          <label for="cancelLimit">방문 몇 시간 전까지 직접 취소할 수 있게 할까요?</label>
+          <select id="cancelLimit" class="slim"></select>
+          <p class="hint">이 시간이 지나면 손님 화면에는 취소 버튼 대신 “미용실로 전화해 주세요”가 나옵니다.</p>
+        </div>
+        <button type="button" class="primary-btn" id="saveCancel" style="margin-top:4px">취소 규정 저장</button>
+        <p class="hint" id="cancelPreview"></p>
       </div>
     </section>
 

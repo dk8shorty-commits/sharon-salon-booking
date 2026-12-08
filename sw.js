@@ -10,18 +10,22 @@ try {
   /* 광고 차단·오프라인 등으로 못 불러와도 앱 설치와 예약은 그대로 동작합니다. */
 }
 
-var CACHE_NAME = 'sharon-salon-v2';
+var CACHE_NAME = 'sharon-salon-v3';
 
 var ASSETS = [
   './',
   './index.html',
   './manage.html',
+  './poster.html',
   './styles.css',
+  './poster.css',
   './config.js',
   './push.js',
   './demo.js',
   './app.js',
   './manage.js',
+  './poster.js',
+  './vendor/qrcode.min.js',
   './manifest.json',
   './manifest-manage.json',
   './icons/icon-192.png',

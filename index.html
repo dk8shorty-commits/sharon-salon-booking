@@ -37,6 +37,17 @@
   </header>
 
   <main class="wrap">
+    <!-- 아이폰(iOS)에서만 보이는 홈 화면 추가 안내. 닫기/다시 보지 않기를 기억합니다. -->
+    <div class="install-banner" id="installBanner" hidden>
+      <div class="install-icon" aria-hidden="true">📲</div>
+      <div class="install-text">
+        <b>홈 화면에 추가하면 알림을 받을 수 있어요</b>
+        <span>사파리 아래 <b>공유</b> 버튼 → <b>홈 화면에 추가</b>를 눌러 주세요. (iOS 16.4 이상)</span>
+      </div>
+      <button type="button" class="install-x" id="installClose" aria-label="안내 닫기">✕</button>
+      <button type="button" class="install-never" id="installNever">다시 보지 않기</button>
+    </div>
+
     <p class="badge-demo" id="demoBadge" hidden>데모 모드 · 실제 예약은 저장되지 않아요</p>
     <div class="loading" id="loading">불러오는 중…</div>
 
@@ -72,6 +83,7 @@
         <strong>예약 안내</strong>
         <p>결제는 방문 후 <b>현금 또는 계좌이체</b>로 진행됩니다.</p>
         <p>매주 <b>수요일</b>은 정기 휴무입니다.</p>
+        <p id="policyNote1">예약 취소는 방문 하루 전까지 직접 하실 수 있습니다.</p>
       </div>
     </section>
 
@@ -159,6 +171,8 @@
           </span>
         </label>
 
+        <p class="hint" id="policyNote4"></p>
+
         <p class="form-error" id="formError" role="alert" hidden></p>
 
         <button type="submit" class="primary-btn" id="submitBtn">예약 요청 보내기</button>
@@ -212,6 +226,7 @@
     <div class="sheet-handle" aria-hidden="true"></div>
     <h2 id="lookupTitle">내 예약 확인</h2>
     <p class="sheet-sub">예약하실 때 적은 전화번호와 예약번호(또는 이름)를 넣어주세요.</p>
+    <p class="cancel-policy" id="lkPolicy"></p>
 
     <div class="field">
       <label for="lkPhone">전화번호</label>

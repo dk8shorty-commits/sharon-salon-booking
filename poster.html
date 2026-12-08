@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#B4664C">
+<meta name="robots" content="noindex">
+<meta name="description" content="샤론미용실 매장 비치용 QR 인쇄물 — A4 포스터 · 테이블 텐트 · 원형 스티커">
+<title>샤론미용실 · QR 인쇄물</title>
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./poster.css">
+</head>
+<body data-layout="a4">
+
+<!-- 화면에서만 보이는 도구 막대 -->
+<div class="toolbar no-print">
+  <div class="toolbar-row">
+    <div class="toolbar-title">
+      <b>매장 비치용 QR 인쇄물</b>
+      <span>인쇄만 하면 됩니다. 별도 프로그램이 필요 없어요.</span>
+    </div>
+    <div class="layout-seg" id="layoutSeg" role="group" aria-label="판형 선택">
+      <button type="button" class="on" data-layout-btn="a4">A4 포스터</button>
+      <button type="button" data-layout-btn="tent">테이블 텐트</button>
+      <button type="button" data-layout-btn="sticker">원형 스티커</button>
+    </div>
+  </div>
+
+  <div class="toolbar-row wrap">
+    <label class="size-field" id="sizeField" hidden>
+      스티커 크기
+      <select id="stickerSize">
+        <option value="90">지름 90mm (1장)</option>
+        <option value="60" selected>지름 60mm (4장)</option>
+        <option value="40">지름 40mm (9장)</option>
+      </select>
+    </label>
+    <button type="button" class="print-btn" id="printBtn">🖨 인쇄하기</button>
+    <span class="toolbar-hint" id="sheetHint"></span>
+  </div>
+
+  <p class="toolbar-note">
+    QR 주소 <code id="qrUrl"></code> · 인쇄 설정에서 <b>용지 A4</b>, <b>여백 없음</b>, <b>배율 100%</b>로 인쇄하세요.<br>
+    인쇄 후 테이블 텐트는 가운데 점선을 따라 접고, 스티커는 점선을 따라 자르면 됩니다. <a href="./index.html">예약 화면 보기</a>
+  </p>
+</div>
+
+<main class="stage">
+
+  <!-- ===== 1) A4 세로 포스터 ===== -->
+  <section class="sheet sheet-a4" aria-label="A4 포스터">
+    <div class="poster">
+      <div class="poster-brand">
+        <img class="poster-logo" src="./icons/icon-192.png" alt="">
+        <span data-salname>샤론미용실</span>
+      </div>
+
+      <p class="poster-kicker">전화·네이버 없이</p>
+      <h1 class="poster-title">휴대폰으로<br><em>30초</em> 예약</h1>
+      <p class="poster-lead">카메라로 아래 QR을 비춰 주세요</p>
+
+      <div class="poster-qr">
+        <div class="qr" data-qr></div>
+        <div class="poster-qr-mark" aria-hidden="true">✓</div>
+      </div>
+
+      <ol class="poster-steps">
+        <li><span>1</span>시술 고르기</li>
+        <li><span>2</span>날짜·시간</li>
+        <li><span>3</span>예약 완료</li>
+      </ol>
+
+      <div class="poster-foot">
+        <div class="poster-phone" data-tel>063-246-6912</div>
+        <div class="poster-addr" data-addr>전북 전주시 덕진구 인후3길 10-2</div>
+        <p class="poster-note">예약 확인·취소도 같은 화면에서 하실 수 있습니다.</p>
+      </div>
+
+      <div class="poster-trim" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- ===== 2) 테이블 텐트 (명함 크기 2면 · A4 한 장에 4개) ===== -->
+  <section class="sheet sheet-tent" aria-label="테이블 텐트" hidden>
+    <div class="tent-grid" id="tentGrid">
+      <div class="tent">
+        <div class="tent-face">
+          <div class="tent-left">
+            <div class="tent-name" data-salname>샤론미용실</div>
+            <div class="tent-title">여기서 바로<br><em>예약</em>하세요</div>
+            <div class="tent-sub">카메라로 QR · 30초면 끝</div>
+          </div>
+          <div class="tent-qr"><div class="qr" data-qr></div></div>
+        </div>
+        <div class="tent-fold" aria-hidden="true"><span>접는 선</span></div>
+        <div class="tent-face back">
+          <div class="tent-left">
+            <div class="tent-name" data-salname>샤론미용실</div>
+            <div class="tent-title">예약 확인·취소는<br>여기서</div>
+            <div class="tent-sub">전화 <span data-tel>063-246-6912</span></div>
+          </div>
+          <div class="tent-qr"><div class="qr" data-qr></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 3) 카운터 원형 스티커 ===== -->
+  <section class="sheet sheet-sticker" aria-label="원형 스티커" hidden>
+    <div class="sticker-grid" id="stickerGrid"></div>
+  </section>
+
+</main>
+
+<script src="./config.js"></script>
+<script src="./vendor/qrcode.min.js"></script>
+<script src="./poster.js"></script>
+</body>
+</html>

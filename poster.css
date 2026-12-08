@@ -1,0 +1,449 @@
+/* ============================================================
+   샤론미용실 — 매장 비치용 QR 인쇄물 스타일
+   · 화면: 판형을 골라 미리 보기 (인쇄물과 같은 비율)
+   · 인쇄: A4 한 장에 한 판형만, 여백 없이 출력
+   ============================================================ */
+
+:root {
+  --cream: #FCF8F3;
+  --ink: #3A2E29;
+  --ink-soft: #5B4A42;
+  --muted: #8A786B;
+  --line: #EBE0D5;
+  --line-strong: #DCCBBB;
+  --brand: #B4664C;
+  --brand-dark: #8C4A33;
+  --brand-soft: #F8E8DF;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  padding: 0 0 40px;
+  background: #EFE7DE;
+  color: var(--ink);
+  font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR",
+               system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------------- 화면용 도구 막대 ---------------- */
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(252, 248, 243, .97);
+  backdrop-filter: blur(6px);
+  border-bottom: 1px solid var(--line-strong);
+  padding: 10px 16px 12px;
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.toolbar-row.wrap { margin-top: 8px; }
+
+.toolbar-title b { display: block; font-size: 1rem; font-weight: 800; }
+.toolbar-title span { font-size: .76rem; color: var(--muted); }
+
+.layout-seg {
+  display: flex;
+  gap: 4px;
+  background: #F1E6D9;
+  border-radius: 99px;
+  padding: 4px;
+}
+
+.layout-seg button {
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: .86rem;
+  font-weight: 700;
+  padding: 8px 14px;
+  border-radius: 99px;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+.layout-seg button.on { background: #fff; color: var(--brand-dark); box-shadow: 0 1px 6px rgba(96, 62, 42, .12); }
+
+.size-field { display: inline-flex; align-items: center; gap: 8px; font-size: .84rem; color: var(--ink-soft); }
+
+.size-field select {
+  font: inherit;
+  font-size: .86rem;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: #fff;
+  min-height: 40px;
+}
+
+.print-btn {
+  background: var(--brand);
+  color: #fff;
+  border: 0;
+  border-radius: 12px;
+  font-size: .96rem;
+  font-weight: 800;
+  padding: 10px 18px;
+  min-height: 44px;
+  box-shadow: 0 4px 12px rgba(180, 102, 76, .25);
+  cursor: pointer;
+}
+
+.toolbar-hint { font-size: .76rem; color: var(--muted); }
+
+.toolbar-note { max-width: 1100px; margin: 8px auto 0; font-size: .74rem; color: var(--muted); line-height: 1.6; }
+.toolbar-note code { background: #F1E6D9; border-radius: 4px; padding: 1px 5px; font-size: .72rem; }
+.toolbar-note a { color: var(--brand-dark); }
+
+/* ---------------- 무대(미리보기) ---------------- */
+
+.stage {
+  display: flex;
+  justify-content: center;
+  padding: 22px 12px 0;
+}
+
+.sheet {
+  width: 210mm;
+  height: 297mm;
+  background: #fff;
+  box-shadow: 0 10px 34px rgba(96, 62, 42, .16);
+  position: relative;
+  overflow: hidden;
+  flex: none;
+}
+
+/* 화면에서는 고른 판형만 보이게 */
+body[data-layout="a4"] .sheet:not(.sheet-a4),
+body[data-layout="tent"] .sheet:not(.sheet-tent),
+body[data-layout="sticker"] .sheet:not(.sheet-sticker) { display: none; }
+
+@media screen and (max-width: 860px) {
+  .stage { padding: 14px 0 0; justify-content: flex-start; }
+  .sheet { zoom: .52; margin: 0 auto; }
+}
+
+@media screen and (min-width: 861px) and (max-width: 1000px) {
+  .sheet { zoom: .8; }
+}
+
+/* ---------------- QR 공통 ---------------- */
+
+.qr { background: #fff; }
+.qr svg { display: block; width: 100%; height: 100%; }
+.qr svg path { fill: #000; }
+
+/* ---------------- 1) A4 포스터 ---------------- */
+
+.poster {
+  position: absolute;
+  inset: 0;
+  padding: 16mm 16mm 14mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background:
+    radial-gradient(120% 60% at 50% 0%, #FBEFE6 0%, #FFFFFF 58%),
+    #fff;
+}
+
+.poster-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3mm;
+  font-size: 5mm;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+
+.poster-logo { width: 11mm; height: 11mm; border-radius: 3mm; }
+
+.poster-kicker {
+  margin: 9mm 0 0;
+  font-size: 5.4mm;
+  font-weight: 800;
+  letter-spacing: .18em;
+  color: var(--brand);
+}
+
+.poster-title {
+  margin: 3mm 0 0;
+  font-size: 20mm;
+  line-height: 1.08;
+  font-weight: 900;
+  letter-spacing: -.045em;
+  color: var(--ink);
+}
+
+.poster-title em {
+  font-style: normal;
+  color: var(--brand);
+  position: relative;
+}
+
+.poster-lead {
+  margin: 6mm 0 0;
+  font-size: 4.6mm;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.poster-qr {
+  position: relative;
+  width: 96mm;
+  height: 96mm;
+  margin: 7mm 0 0;
+  padding: 7mm;
+  background: #fff;
+  border: 1.2mm solid var(--ink);
+  border-radius: 6mm;
+  box-shadow: 0 4mm 12mm rgba(58, 46, 41, .10);
+}
+
+.poster-qr .qr { width: 100%; height: 100%; }
+
+.poster-qr-mark {
+  position: absolute;
+  right: -4mm;
+  bottom: -4mm;
+  width: 14mm;
+  height: 14mm;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  font-size: 7mm;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 1.4mm solid #fff;
+}
+
+.poster-steps {
+  list-style: none;
+  display: flex;
+  gap: 3mm;
+  margin: 8mm 0 0;
+  padding: 0;
+  width: 100%;
+  justify-content: center;
+}
+
+.poster-steps li {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  border-radius: 99px;
+  padding: 2.4mm 4.4mm;
+  font-size: 4mm;
+  font-weight: 800;
+}
+
+.poster-steps li span {
+  width: 6mm;
+  height: 6mm;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 3.4mm;
+}
+
+.poster-foot {
+  margin-top: auto;
+  padding-top: 6mm;
+  border-top: 0.4mm dashed var(--line-strong);
+  width: 100%;
+}
+
+.poster-phone {
+  font-size: 9mm;
+  font-weight: 900;
+  letter-spacing: -.02em;
+  color: var(--ink);
+}
+
+.poster-addr { margin-top: 1.5mm; font-size: 4mm; color: var(--ink-soft); }
+
+.poster-note { margin: 3mm 0 0; font-size: 3.6mm; color: var(--muted); }
+
+.poster-trim { display: none; }
+
+/* ---------------- 2) 테이블 텐트 ---------------- */
+
+.tent-grid {
+  position: absolute;
+  inset: 0;
+  padding: 10mm;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6mm;
+  place-items: center;
+}
+
+.tent { width: 90mm; }
+
+.tent-face {
+  width: 90mm;
+  height: 50mm;
+  border: 0.4mm solid var(--line-strong);
+  border-radius: 2mm;
+  padding: 4mm 4.5mm;
+  display: flex;
+  align-items: center;
+  gap: 3mm;
+  background: linear-gradient(135deg, #FFFDFB 0%, #FCF1E8 100%);
+  overflow: hidden;
+}
+
+.tent-face.back { transform: rotate(180deg); }
+
+.tent-left { flex: 1; min-width: 0; }
+
+.tent-name { font-size: 3mm; font-weight: 800; color: var(--brand); letter-spacing: .06em; }
+
+.tent-title {
+  margin-top: 1.4mm;
+  font-size: 6.4mm;
+  line-height: 1.15;
+  font-weight: 900;
+  letter-spacing: -.03em;
+  color: var(--ink);
+}
+
+.tent-title em { font-style: normal; color: var(--brand); }
+
+.tent-sub { margin-top: 1.8mm; font-size: 2.9mm; color: var(--ink-soft); font-weight: 700; }
+
+.tent-qr {
+  flex: none;
+  width: 30mm;
+  height: 30mm;
+  padding: 1.4mm;
+  background: #fff;
+  border: 0.4mm solid var(--ink);
+  border-radius: 2mm;
+}
+
+.tent-qr .qr { width: 100%; height: 100%; }
+
+.tent-fold {
+  height: 4mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.tent-fold::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 0.3mm dashed #C9B5A4;
+}
+
+.tent-fold span {
+  position: relative;
+  background: #fff;
+  padding: 0 2mm;
+  font-size: 2.4mm;
+  color: #B6A291;
+  letter-spacing: .1em;
+}
+
+/* ---------------- 3) 원형 스티커 ---------------- */
+
+.sticker-grid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5mm;
+  padding: 10mm;
+}
+
+.sticker {
+  position: relative;
+  border-radius: 50%;
+  background: #fff;
+  border: 0.35mm dashed #C9B5A4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6mm;
+  padding: 8%;
+  text-align: center;
+  overflow: hidden;
+  background-image: radial-gradient(120% 120% at 50% 0%, #FBEFE6 0%, #FFFFFF 62%);
+}
+
+.sticker .qr { width: 62%; aspect-ratio: 1 / 1; }
+.sticker .qr svg { width: 100%; height: 100%; }
+
+.sticker-name { font-size: 3.2mm; font-weight: 900; color: var(--ink); letter-spacing: -.02em; }
+.sticker-line { font-size: 2.5mm; font-weight: 800; color: var(--brand); }
+
+.sticker[data-size="60"] .sticker-name { font-size: 2.6mm; }
+.sticker[data-size="60"] .sticker-line { font-size: 2.1mm; }
+.sticker[data-size="40"] .sticker-name { font-size: 2mm; }
+.sticker[data-size="40"] .sticker-line { font-size: 1.6mm; }
+
+/* ---------------- 인쇄 ---------------- */
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  body { background: #fff; padding: 0; }
+
+  .no-print { display: none !important; }
+
+  .stage { display: block; padding: 0; margin: 0; }
+
+  .sheet {
+    width: 210mm;
+    height: 297mm;
+    box-shadow: none;
+    margin: 0;
+    page-break-after: always;
+    break-after: page;
+    zoom: 1;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .sheet:last-of-type { page-break-after: auto; break-after: auto; }
+
+  /* 인쇄에서는 화면에서 고른 판형만 나갑니다. */
+  body[data-layout="a4"] .sheet:not(.sheet-a4),
+  body[data-layout="tent"] .sheet:not(.sheet-tent),
+  body[data-layout="sticker"] .sheet:not(.sheet-sticker) { display: none !important; }
+}

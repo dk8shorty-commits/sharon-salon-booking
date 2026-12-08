@@ -9,6 +9,8 @@
   var IS_DEMO = !API_URL;
   var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
   var LS_MY = 'sharon_my_v1';
+  var LS_SRC = 'sharon_source_v1';
+  var LS_INSTALL = 'sharon_install_banner_v1';
   var LEAD_MIN = 30; /* 지금부터 30분 뒤 시간부터 예약 가능 */
 
   var st = {
@@ -17,11 +19,13 @@
     date: null,
     time: null,          /* 분 단위 */
     view: null,          /* 달력에 보이는 달의 1일 */
-    settings: { open_time: '08:00', close_time: '19:00', closed_weekdays: [3], slot_min: 30 },
+    settings: { open_time: '08:00', close_time: '19:00', closed_weekdays: [3], slot_min: 30, cancel_limit_hours: 24 },
     services: [],
     holidays: [],
     month: {},           /* 'YYYY-MM-DD' -> [{time, duration_min}] */
     monthKey: '',
+    source: '',          /* 유입 경로 (?src=qr 등) */
+    lookupPhone: '',
     busy: false
   };
 
@@ -57,6 +61,46 @@
   }
   function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
   function digits(v) { return String(v || '').replace(/\D/g, ''); }
+  function escLines(s) { return esc(s).replace(/\n/g, '<br>'); }
+
+  /* 유입 경로 — 매장 QR(?src=qr)처럼 붙여 들어온 값을 기억해 예약에 같이 보냅니다.
+     홈 화면에 추가한 아이콘으로 열면 주소에 ?src 가 없으므로 최근 60일 값을 이어 씁니다. */
+  function readSource() {
+    var fromUrl = '';
+    try {
+      var q = new URLSearchParams(location.search).get('src') || '';
+      fromUrl = String(q).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
+    } catch (e) { fromUrl = ''; }
+
+    if (fromUrl) {
+      try { localStorage.setItem(LS_SRC, JSON.stringify({ src: fromUrl, at: Date.now() })); } catch (e) { /* 무시 */ }
+      return fromUrl;
+    }
+
+    try {
+      var saved = JSON.parse(localStorage.getItem(LS_SRC) || 'null');
+      if (saved && saved.src && Date.now() - Number(saved.at || 0) < 60 * 86400000) return String(saved.src);
+    } catch (e) { /* 무시 */ }
+    return '';
+  }
+
+  function sourceLabel(src) {
+    var s = String(src || '').trim().toLowerCase();
+    if (!s) return '';
+    if (s === 'qr') return 'QR';
+    if (s === 'insta' || s === 'instagram') return '인스타';
+    if (s === 'kakao' || s === 'kakaotalk') return '카카오';
+    if (s === 'naver' || s === 'blog') return '네이버';
+    if (s === 'link') return '링크';
+    return s;
+  }
+
+  function cancelPolicyText() {
+    var h = Number(st.settings.cancel_limit_hours) || 0;
+    if (h <= 0) return '예약 시간 전까지는 언제든 직접 취소할 수 있습니다.';
+    if (h % 24 === 0) return '예약 취소는 방문 ' + (h / 24) + '일 전(' + h + '시간 전)까지 직접 하실 수 있습니다.';
+    return '예약 취소는 방문 ' + h + '시간 전까지 직접 하실 수 있습니다.';
+  }
 
   function toast(msg) {
     var el = $('toast');
@@ -129,8 +173,10 @@
       $('bottomPhone').href = tel;
     }
     if (IS_DEMO) $('demoBadge').hidden = false;
+    st.source = readSource();
 
     bindEvents();
+    setupInstallBanner();
     setupPush();
     registerServiceWorker();
 
@@ -150,11 +196,17 @@
         open_time: d.settings.open_time || '08:00',
         close_time: d.settings.close_time || '19:00',
         closed_weekdays: (d.settings.closed_weekdays || []).map(Number),
-        slot_min: Number(d.settings.slot_min) || 30
+        slot_min: Number(d.settings.slot_min) || 30,
+        cancel_limit_hours: d.settings.cancel_limit_hours == null ? 24 : Number(d.settings.cancel_limit_hours),
+        confirm_message: String(d.settings.confirm_message || '')
       };
     }
     st.services = (d.services || []).filter(function (s) { return s.active !== false; });
     st.holidays = (d.holidays || []).map(function (h) { return String(h.date); });
+
+    var policy = cancelPolicyText();
+    if ($('policyNote1')) $('policyNote1').textContent = policy;
+    if ($('policyNote4')) $('policyNote4').textContent = policy;
   }
 
   function bindEvents() {
@@ -202,6 +254,10 @@
     });
     $('lkSubmit').addEventListener('click', doLookup);
     $('lkQuery').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLookup(); });
+    $('lkResult').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-cancel]');
+      if (btn) cancelBooking(btn.getAttribute('data-cancel'), btn);
+    });
     $('lkPhone').addEventListener('input', function () {
       this.value = hyphen(digits(this.value).slice(0, 11));
     });
@@ -495,7 +551,8 @@
       time: fromMin(st.time),
       memo: memo,
       consent: true,
-      push_id: currentPushId()
+      push_id: currentPushId(),
+      source: st.source
     }).then(function (d) {
       var r = d.reservation || {};
       var my = { phone: phone, name: name, reservation_id: r.reservation_id || '', at: Date.now() };
@@ -571,8 +628,12 @@
     btn.textContent = '조회 중…';
     $('lkResult').innerHTML = '';
 
+    st.lookupPhone = phone;
+
     api('lookup', { phone: phone, query: q }).then(function (d) {
       var list = d.reservations || [];
+      if ($('lkPolicy')) $('lkPolicy').textContent = d.cancel_policy || cancelPolicyText();
+
       if (!list.length) {
         $('lkResult').innerHTML = '<div class="lk-empty">일치하는 예약을 찾지 못했어요.<br>' +
           '전화번호와 예약번호(또는 이름)를 다시 확인해 주세요.</div>';
@@ -580,10 +641,28 @@
       }
       $('lkResult').innerHTML = list.map(function (r) {
         var pill = statusPill(r.status);
+        var src = sourceLabel(r.source);
+        var notice = r.notice
+          ? '<div class="confirm-notice"><b>사장님 안내</b><span>' + escLines(r.notice) + '</span></div>'
+          : '';
+
+        var cancelArea = '';
+        if (r.status !== '취소') {
+          if (r.can_cancel) {
+            cancelArea = '<div class="lk-cancel">' +
+              '<button type="button" class="cancel-btn" data-cancel="' + esc(r.reservation_id) + '">예약 취소</button>' +
+              (r.cancel_until ? '<span class="cancel-until">' + esc(r.cancel_until) + '까지 취소할 수 있어요</span>' : '') +
+              '</div>';
+          } else if (r.cancel_reason) {
+            cancelArea = '<p class="cancel-closed">' + esc(r.cancel_reason) + '</p>';
+          }
+        }
+
         return '<div class="lk-card">' +
           '<div class="lk-top"><span class="lk-when">' + fmtDateKo(r.date) + ' ' + fmtTime(toMin(r.time)) + '</span>' + pill + '</div>' +
           '<div class="lk-what">' + esc(r.service_name) + ' · ' + won(r.price) + '</div>' +
-          '<div class="lk-id">예약번호 ' + esc(r.reservation_id) + '</div>' +
+          '<div class="lk-id">예약번호 ' + esc(r.reservation_id) + (src ? ' · ' + esc(src) + '로 예약' : '') + '</div>' +
+          notice + cancelArea +
           '</div>';
       }).join('');
     }).catch(function (err) {
@@ -600,6 +679,59 @@
     if (s === '확정') return '<span class="status-pill confirm">확정</span>';
     if (s === '취소') return '<span class="status-pill cancel">취소</span>';
     return '<span class="status-pill wait">확인 대기</span>';
+  }
+
+  /* 손님 셀프 취소 — 서버가 한 번 더 규칙을 확인하고 상태를 바꿉니다. */
+  function cancelBooking(id, btn) {
+    if (!id) return;
+    var ok = window.confirm('이 예약을 취소할까요?\n취소하면 되돌릴 수 없고, 다시 예약하셔야 합니다.');
+    if (!ok) return;
+
+    if (btn) { btn.disabled = true; btn.textContent = '취소 중…'; }
+    var errEl = $('lkError');
+    errEl.hidden = true;
+
+    api('cancel', { phone: st.lookupPhone || digits($('lkPhone').value), reservation_id: id }).then(function () {
+      toast('예약을 취소했습니다.');
+      doLookup();
+    }).catch(function (err) {
+      toast(err.message || '취소하지 못했어요.');
+      doLookup();
+    });
+  }
+
+  /* ---------------- 아이폰 홈 화면 추가 안내 ---------------- */
+
+  function setupInstallBanner() {
+    var el = $('installBanner');
+    if (!el) return;
+
+    var ua = navigator.userAgent || '';
+    var isIOS = /iPad|iPhone|iPod/.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var standalone = false;
+    try {
+      standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        navigator.standalone === true;
+    } catch (e) { standalone = false; }
+
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LS_INSTALL) || 'null'); } catch (e) { saved = null; }
+
+    var hidden = false;
+    if (saved && saved.mode === 'never') hidden = true;
+    if (saved && saved.mode === 'later' && Date.now() - Number(saved.at || 0) < 7 * 86400000) hidden = true;
+
+    if (!isIOS || standalone || hidden) { el.hidden = true; return; }
+
+    el.hidden = false;
+
+    function save(mode) {
+      try { localStorage.setItem(LS_INSTALL, JSON.stringify({ mode: mode, at: Date.now() })); } catch (e) { /* 무시 */ }
+    }
+
+    $('installClose').addEventListener('click', function () { el.hidden = true; save('later'); });
+    $('installNever').addEventListener('click', function () { el.hidden = true; save('never'); });
   }
 
   /* ---------------- 웹 푸시 알림 ---------------- */
