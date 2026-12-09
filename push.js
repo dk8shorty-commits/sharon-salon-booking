@@ -14,6 +14,7 @@
   var configured = !!APP_ID;
   var sdk = null;
   var grantedFlag = false;
+  var initFailed = false; /* OneSignal 초기화 자체가 실패했는지 */
 
   var readyResolve;
   var ready = new Promise(function (res) { readyResolve = res; });
@@ -117,12 +118,16 @@
         sdk = OneSignal;
         readyResolve(OneSignal);
       }).catch(function (e) {
+        initFailed = true;
         if (window.console) console.warn('[SharonPush] 초기화 실패', e);
         readyResolve(null);
       });
     });
     /* SDK 가 광고 차단 등으로 안 올 때를 대비한 안전장치 */
-    setTimeout(function () { readyResolve(sdk); }, 12000);
+    setTimeout(function () {
+      if (!sdk) initFailed = true;
+      readyResolve(sdk);
+    }, 12000);
   } else {
     readyResolve(null);
   }
@@ -200,7 +205,9 @@
         btn.disabled = false;
         setNote(sdk
           ? '알림 권한은 허용되어 있지만 이 기기가 아직 등록되지 않았어요. 버튼을 눌러 다시 연결해 주세요.'
-          : '알림을 준비하고 있어요. 잠시 뒤 다시 확인해 주세요.');
+          : (initFailed
+            ? '알림 서버(OneSignal)에 연결하지 못했어요. 광고 차단 앱을 끄고 앱을 다시 열어 주세요.'
+            : '알림을 준비하고 있어요. 잠시 뒤 다시 확인해 주세요.'));
         return;
       }
       btn.textContent = '🔔 알림 받기';
@@ -277,6 +284,7 @@
     subscriptionId: subscriptionId,
     isSubscribed: isSubscribed,
     subInfo: subInfo,
+    initFailed: function () { return initFailed; },
     permission: permission,
     isIOS: isIOS,
     isStandalone: isStandalone
