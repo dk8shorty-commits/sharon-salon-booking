@@ -11,6 +11,22 @@
   var WEEK = ['일', '월', '화', '수', '목', '금', '토'];
   var TS = 'sharon_admin_token';
 
+  /* 로그인 7일 유지 — 토큰을 localStorage 에 둡니다.
+     (시크릿 모드처럼 localStorage 저장이 막힌 브라우저에서는 sessionStorage 로 대신합니다) */
+  function tokenSet(v) {
+    try { localStorage.setItem(TS, v); return; } catch (e) { /* 무시 */ }
+    try { sessionStorage.setItem(TS, v); } catch (e) { /* 무시 */ }
+  }
+  function tokenGet() {
+    try { var v = localStorage.getItem(TS); if (v) return v; } catch (e) { /* 무시 */ }
+    try { return sessionStorage.getItem(TS) || ''; } catch (e) { /* 무시 */ }
+    return '';
+  }
+  function tokenClear() {
+    try { localStorage.removeItem(TS); } catch (e) { /* 무시 */ }
+    try { sessionStorage.removeItem(TS); } catch (e) { /* 무시 */ }
+  }
+
   var st = {
     token: '',
     pin: '',
@@ -170,7 +186,7 @@
 
     api('admin.login', { pin: st.pin }).then(function (d) {
       st.token = d.token || '';
-      try { sessionStorage.setItem(TS, st.token); } catch (e) { /* 무시 */ }
+      tokenSet(st.token);
       st.pin = '';
       updateDots();
       enterAdmin();
@@ -248,7 +264,7 @@
     }).catch(function (err) {
       if (err.code === 'TOKEN_EXPIRED' || err.code === 'UNAUTHORIZED') {
         st.token = '';
-        try { sessionStorage.removeItem(TS); } catch (e) { /* 무시 */ }
+        tokenClear();
         showPin('다시 로그인해 주세요.');
       } else {
         $('resList').innerHTML = '<div class="empty">' + esc(err.message) + '</div>';
@@ -667,7 +683,7 @@
   function doLogout() {
     if (st.token) admin('admin.logout').catch(function () { /* 무시 */ });
     st.token = '';
-    try { sessionStorage.removeItem(TS); } catch (e) { /* 무시 */ }
+    tokenClear();
     st.pin = '';
     $('adminApp').hidden = true;
     showPin('잠갔습니다. 다시 이용하려면 PIN을 입력해 주세요.');
@@ -684,8 +700,8 @@
       $('pinFoot').textContent = 'PIN을 5번 틀리면 5분 동안 잠깁니다.';
     }
 
-    var saved = '';
-    try { saved = sessionStorage.getItem(TS) || ''; } catch (e) { /* 무시 */ }
+    /* 예전 버전이 sessionStorage 에 남긴 토큰도 tokenGet() 이 그대로 읽습니다. */
+    var saved = tokenGet();
 
     if (saved) {
       st.token = saved;
@@ -703,7 +719,7 @@
         renderAll();
       }).catch(function () {
         st.token = '';
-        try { sessionStorage.removeItem(TS); } catch (e) { /* 무시 */ }
+        tokenClear();
         showPin('');
       });
     } else {

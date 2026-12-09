@@ -47,6 +47,55 @@
     return permission() === 'granted';
   }
 
+  /* 기기의 알림 권한과 OneSignal 구독은 다릅니다.
+     권한만 허용되고 구독(PushSubscription)이 없으면 서버에서 보낸 푸시는 도착하지 않습니다. */
+  function subInfo() {
+    var out = { id: '', optedIn: false };
+    try {
+      var ps = sdk && sdk.User && sdk.User.PushSubscription;
+      out.id = (ps && ps.id) || '';
+      out.optedIn = !!(ps && ps.optedIn);
+    } catch (e) { /* 무시 */ }
+    return out;
+  }
+
+  function isSubscribed() {
+    var s = subInfo();
+    return !!(s.id && s.optedIn);
+  }
+
+  /* 구독 id 가 생길 때까지 잠깐 기다립니다(등록은 비동기). */
+  function waitForId(tries) {
+    tries = tries || 0;
+    return new Promise(function (resolve) {
+      if (isSubscribed()) return resolve({ ok: true, id: subInfo().id });
+      if (tries >= 20) return resolve({ ok: false, reason: 'no-subscription' });
+      setTimeout(function () { waitForId(tries + 1).then(resolve); }, 500);
+    });
+  }
+
+  /* 브라우저 권한이 이미 허용된 상태에서 구독만 다시 살립니다(권한 창 없음). */
+  function ensureSubscribed(tags) {
+    return ready.then(function (OS) {
+      if (!OS) return { ok: false, reason: 'sdk' };
+      var ps = OS.User && OS.User.PushSubscription;
+      var ask = (OS.Notifications && typeof OS.Notifications.requestPermission === 'function')
+        ? OS.Notifications.requestPermission().then(function (granted) {
+          return granted ? null : { ok: false, reason: 'denied' };
+        })
+        : Promise.resolve(null);
+      return ask.then(function (stop) {
+        if (stop) return stop;
+        if (ps && typeof ps.optIn === 'function') {
+          try { ps.optIn(); } catch (e) { /* 무시 */ }
+        }
+        return addTags(tags).then(function () { return waitForId(); });
+      });
+    }).catch(function (e) {
+      return { ok: false, reason: 'error', error: String(e) };
+    });
+  }
+
   function basePath() {
     try { return new URL('./', location.href).pathname; } catch (e) { return '/'; }
   }
@@ -103,9 +152,8 @@
       return OS.Notifications.requestPermission().then(function (granted) {
         if (!granted) return { ok: false, reason: 'denied' };
         grantedFlag = true;
-        return addTags(opts.tags).then(function () {
-          return { ok: true, id: subscriptionId() };
-        });
+        /* 권한만으로는 푸시가 오지 않습니다. 구독이 실제로 생겼는지까지 확인합니다. */
+        return ensureSubscribed(opts.tags);
       }).catch(function (e) {
         return { ok: false, reason: 'error', error: String(e) };
       });
@@ -138,11 +186,21 @@
         setNote('아이폰은 공유 → [홈 화면에 추가] 후 앱으로 열어야 알림을 켤 수 있어요. (iOS 16.4 이상)');
         return;
       }
-      if (isGranted()) {
+      /* 브라우저 알림 권한만 보고 '켜짐'이라고 하면, OneSignal 구독이 없는 상태를
+         켜진 것으로 잘못 보여 주게 됩니다. 실제 구독까지 확인합니다. */
+      if (isSubscribed()) {
         btn.textContent = '🔔 알림 켜짐';
         btn.disabled = true;
         setNote(opts.onText || '이 기기로 알림을 받습니다.');
         addTags(opts.tags);
+        return;
+      }
+      if (permission() === 'granted') {
+        btn.textContent = '🔔 알림 받기';
+        btn.disabled = false;
+        setNote(sdk
+          ? '알림 권한은 허용되어 있지만 이 기기가 아직 등록되지 않았어요. 버튼을 눌러 다시 연결해 주세요.'
+          : '알림을 준비하고 있어요. 잠시 뒤 다시 확인해 주세요.');
         return;
       }
       btn.textContent = '🔔 알림 받기';
@@ -171,6 +229,10 @@
           setNote('알림이 꺼져 있어요. 예약은 그대로 진행됩니다.');
           btn.textContent = '🔔 알림 받기';
           btn.disabled = false;
+        } else if (r.reason === 'no-subscription') {
+          setNote('알림 등록이 끝나지 않았어요. 앱을 완전히 닫았다 다시 열고 한 번 더 눌러 주세요.');
+          btn.textContent = '🔔 알림 받기';
+          btn.disabled = false;
         } else if (r.reason === 'unconfigured' || r.reason === 'sdk') {
           setNote('알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.');
           btn.textContent = '🔔 알림 받기';
@@ -184,6 +246,20 @@
     });
 
     reflect();
+
+    /* 이미 알림을 허용했는데 구독이 없는 기기(권한만 있고 등록은 안 된 상태)는
+       이 화면을 열 때 조용히 다시 연결해 봅니다. (권한 창은 다시 뜨지 않습니다) */
+    ready.then(function (OS) {
+      if (!OS || !configured) return;
+      if (isIOS() && !isStandalone()) return;
+      if (permission() !== 'granted' || isSubscribed()) return;
+      ensureSubscribed(opts.tags).then(function (r) {
+        if (r && r.ok) reflect();
+        else if (r && r.reason === 'no-subscription') {
+          setNote('알림 등록이 끝나지 않았어요. 앱을 완전히 닫았다 다시 열어 주세요.');
+        }
+      });
+    });
 
     /* 다른 탭에서 권한을 바꾼 경우 반영 */
     try {
@@ -199,6 +275,8 @@
     bind: bind,
     enable: enable,
     subscriptionId: subscriptionId,
+    isSubscribed: isSubscribed,
+    subInfo: subInfo,
     permission: permission,
     isIOS: isIOS,
     isStandalone: isStandalone
