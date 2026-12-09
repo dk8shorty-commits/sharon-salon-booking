@@ -24,5 +24,5 @@ window.SHARON_CONFIG = {
   /* OneSignal 웹 푸시 — 공개해도 되는 App ID 만.
      OneSignal 가입 후 Settings → Keys & IDs 에서 App ID 를 복사해 넣으세요.
      (REST API Key 는 절대 여기에 넣지 않습니다. Apps Script 스크립트 속성에만) */
-  ONESIGNAL_APP_ID: ""
+  ONESIGNAL_APP_ID: "c5bd5ea8-7d0c-4e88-8633-03353889e669"
 };
