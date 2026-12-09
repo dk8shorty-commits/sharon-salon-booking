@@ -10,7 +10,7 @@ try {
   /* 광고 차단·오프라인 등으로 못 불러와도 앱 설치와 예약은 그대로 동작합니다. */
 }
 
-var CACHE_NAME = 'sharon-salon-v3';
+var CACHE_NAME = 'sharon-salon-v4';
 
 var ASSETS = [
   './',
@@ -74,6 +74,24 @@ self.addEventListener('fetch', function (event) {
         return caches.match(req).then(function (hit) {
           return hit || caches.match('./index.html');
         });
+      })
+    );
+    return;
+  }
+
+  /* config.js 는 항상 네트워크를 먼저 확인합니다.
+     설정을 바꿨는데 예전 파일이 계속 쓰여 알림 버튼이 안 켜지는 일을 막습니다.
+     (오프라인이거나 요청이 실패할 때만 캐시를 씁니다) */
+  if (/(^|\/)config\.js$/.test(url.pathname)) {
+    event.respondWith(
+      fetch(req).then(function (res) {
+        if (res && res.status === 200 && res.type === 'basic') {
+          var copy = res.clone();
+          caches.open(CACHE_NAME).then(function (c) { c.put(req, copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match(req).then(function (hit) { return hit || Response.error(); });
       })
     );
     return;
