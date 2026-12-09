@@ -10,7 +10,7 @@ try {
   /* 광고 차단·오프라인 등으로 못 불러와도 앱 설치와 예약은 그대로 동작합니다. */
 }
 
-var CACHE_NAME = 'sharon-salon-v6';
+var CACHE_NAME = 'sharon-salon-v7';
 
 var ASSETS = [
   './',
@@ -39,7 +39,9 @@ self.addEventListener('install', function (event) {
     caches.open(CACHE_NAME)
       .then(function (cache) {
         return Promise.all(ASSETS.map(function (url) {
-          return cache.add(url).catch(function () { /* 한 파일이 없어도 설치는 계속 */ });
+          /* cache:'reload' — 브라우저 HTTP 캐시에 남은 예전 파일을 쓰지 않고
+             서버에서 새로 받아 설치합니다. */
+          return cache.add(new Request(url, { cache: 'reload' })).catch(function () { /* 한 파일이 없어도 설치는 계속 */ });
         }));
       })
       .then(function () { return self.skipWaiting(); })
@@ -82,7 +84,10 @@ self.addEventListener('fetch', function (event) {
   /* config.js 는 항상 네트워크를 먼저 확인합니다.
      설정을 바꿨는데 예전 파일이 계속 쓰여 알림 버튼이 안 켜지는 일을 막습니다.
      (오프라인이거나 요청이 실패할 때만 캐시를 씁니다) */
-  if (/(^|\/)config\.js$/.test(url.pathname)) {
+  /* 화면 코드(js·css·config.js)는 네트워크를 먼저 확인합니다.
+     파일을 고쳤는데 브라우저가 예전 코드를 계속 쓰는 일(특히 알림 버튼·로그인 유지)을 막습니다.
+     오프라인이거나 요청이 실패할 때만 캐시를 씁니다. */
+  if (/(^|\/)config\.js$/.test(url.pathname) || /\.(js|css)$/.test(url.pathname)) {
     event.respondWith(
       fetch(req).then(function (res) {
         if (res && res.status === 200 && res.type === 'basic') {
