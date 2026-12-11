@@ -15,6 +15,15 @@
   var sdk = null;
   var grantedFlag = false;
   var initFailed = false; /* OneSignal 초기화 자체가 실패했는지 */
+  var initError = '';     /* 왜 실패했는지 — 화면 안내에 짧게 같이 보여 줍니다 */
+
+  function shortError(e) {
+    try {
+      if (!e) return '';
+      var m = (e.name ? e.name + ': ' : '') + (e.message || String(e));
+      return m.replace(/\s+/g, ' ').slice(0, 120);
+    } catch (err) { return ''; }
+  }
 
   var readyResolve;
   var ready = new Promise(function (res) { readyResolve = res; });
@@ -119,15 +128,20 @@
         readyResolve(OneSignal);
       }).catch(function (e) {
         initFailed = true;
+        initError = shortError(e);
         if (window.console) console.warn('[SharonPush] 초기화 실패', e);
         readyResolve(null);
       });
     });
-    /* SDK 가 광고 차단 등으로 안 올 때를 대비한 안전장치 */
+    /* SDK 가 늦게 오거나 막힐 때를 대비한 안전장치.
+       느린 모바일 회선에서 12초를 넘겨 '연결 실패'로 잘못 보이던 문제가 있어 30초로 늘렸습니다. */
     setTimeout(function () {
-      if (!sdk) initFailed = true;
+      if (!sdk) {
+        initFailed = true;
+        if (!initError) initError = 'SDK 응답 없음(30초 초과)';
+      }
       readyResolve(sdk);
-    }, 12000);
+    }, 30000);
   } else {
     readyResolve(null);
   }
@@ -206,7 +220,7 @@
         setNote(sdk
           ? '알림 권한은 허용되어 있지만 이 기기가 아직 등록되지 않았어요. 버튼을 눌러 다시 연결해 주세요.'
           : (initFailed
-            ? '알림 서버(OneSignal)에 연결하지 못했어요. 광고 차단 앱을 끄고 앱을 다시 열어 주세요.'
+            ? ('알림 서버(OneSignal)에 연결하지 못했어요.' + (initError ? ' [' + initError + ']' : ' 광고 차단 앱을 끄고 앱을 다시 열어 주세요.'))
             : '알림을 준비하고 있어요. 잠시 뒤 다시 확인해 주세요.'));
         return;
       }
@@ -285,6 +299,7 @@
     isSubscribed: isSubscribed,
     subInfo: subInfo,
     initFailed: function () { return initFailed; },
+    initError: function () { return initError; },
     permission: permission,
     isIOS: isIOS,
     isStandalone: isStandalone
