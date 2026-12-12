@@ -114,8 +114,11 @@
     window.OneSignalDeferred.push(function (OneSignal) {
       OneSignal.init({
         appId: APP_ID,
-        /* 우리 사이트의 서비스 워커(sw.js)에 OneSignal 스크립트를 합쳐 씁니다. */
-        serviceWorkerPath: basePath() + 'sw.js',
+        /* Typical Site 설정에서도 서버 기본값('/', OneSignalSDKWorker.js) 대신
+           하위 경로(/sharon-salon-booking/sw.js)를 쓰도록 강제합니다. */
+        serviceWorkerOverrideForTypical: true,
+        path: basePath(),
+        serviceWorkerPath: 'sw.js',
         serviceWorkerParam: { scope: basePath() },
         allowLocalhostAsSecureOrigin: true,
         notifyButton: { enable: false },
