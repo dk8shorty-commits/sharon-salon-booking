@@ -246,6 +246,9 @@
   function bindAdminPush() {
     if (adminPushBound || !window.SharonPush) return;
     adminPushBound = true;
+    if (window.SharonPush.bindInstall) {
+      window.SharonPush.bindInstall($('installAppBtn'));
+    }
     window.SharonPush.bind($('adminPushBtn'), $('adminPushNote'), {
       tags: { role: 'admin' },
       note: '알림을 켜면 새 예약이 들어올 때 바로 알려드려요.',
