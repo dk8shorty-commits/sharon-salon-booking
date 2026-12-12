@@ -178,6 +178,9 @@
     bindEvents();
     setupInstallBanner();
     setupPush();
+    if (window.SharonPush && window.SharonPush.bindInstall) {
+      window.SharonPush.bindInstall($('installAppBtn'));
+    }
     registerServiceWorker();
 
     api('config').then(function (d) {

@@ -293,10 +293,54 @@
     } catch (e) { /* 무시 */ }
   }
 
+  /* 바탕화면(홈 화면) 바로가기 추가 버튼 연결 */
+  var deferredInstallPrompt = null;
+  var installListeners = [];
+  try {
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      deferredInstallPrompt = null;
+      installListeners.forEach(function (fn) { try { fn(); } catch (e) {} });
+    });
+  } catch (e) { /* 무시 */ }
+
+  function bindInstall(btn) {
+    if (!btn || isStandalone()) return;
+    btn.hidden = false;
+    installListeners.push(function () { btn.hidden = true; });
+    if (btn.dataset.installBound) return;
+    btn.dataset.installBound = '1';
+
+    btn.addEventListener('click', function () {
+      if (deferredInstallPrompt && typeof deferredInstallPrompt.prompt === 'function') {
+        var p = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        try {
+          p.prompt();
+          if (p.userChoice && typeof p.userChoice.then === 'function') {
+            p.userChoice.then(function (res) {
+              if (res && res.outcome === 'accepted') btn.hidden = true;
+            }).catch(function () {});
+          }
+        } catch (e) { /* 무시 */ }
+        return;
+      }
+      if (isIOS()) {
+        alert('아이폰에서는 사파리 아래 [공유] 버튼 → [홈 화면에 추가]를 눌러 주세요.');
+      } else {
+        alert('브라우저 오른쪽 위(⋮) 또는 아래(☰) 메뉴에서 [홈 화면에 추가] 또는 [앱 설치]를 눌러 주세요.');
+      }
+    });
+  }
+
   window.SharonPush = {
     configured: configured,
     ready: ready,
     bind: bind,
+    bindInstall: bindInstall,
     enable: enable,
     subscriptionId: subscriptionId,
     isSubscribed: isSubscribed,
