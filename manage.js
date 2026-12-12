@@ -32,6 +32,7 @@
     pin: '',
     busy: false,
     filter: '확인대기',
+    dateFilter: '',
     tab: 'res',
     gender: '남자',
     reservations: [],
@@ -294,8 +295,12 @@
   }
 
   function renderReservations() {
-    var counts = { '확인대기': 0, '확정': 0, '취소': 0, '전체': st.reservations.length };
-    st.reservations.forEach(function (r) {
+    var base = st.dateFilter
+      ? st.reservations.filter(function (r) { return r.date === st.dateFilter; })
+      : st.reservations.slice();
+
+    var counts = { '확인대기': 0, '확정': 0, '취소': 0, '전체': base.length };
+    base.forEach(function (r) {
       if (counts[r.status] != null) counts[r.status]++;
     });
     var cntEls = document.querySelectorAll('.cnt');
@@ -306,13 +311,16 @@
 
     renderSourceStats();
 
-    var list = st.filter === '전체' ? st.reservations.slice()
-      : st.reservations.filter(function (r) { return r.status === st.filter; });
+    var list = st.filter === '전체' ? base.slice()
+      : base.filter(function (r) { return r.status === st.filter; });
     var s = sortReservations(list);
 
     var html = '';
+    if (st.filter === '취소' && list.length) {
+      html += '<div class="purge-bar"><button type="button" class="btn-s del" id="purgeCancelledBtn">🗑️ 취소된 예약 ' + list.length + '건 모두 삭제</button></div>';
+    }
     if (!s.upcoming.length && !s.past.length) {
-      html = '<div class="empty">' + (st.filter === '확인대기' ? '확인 대기 중인 예약이 없습니다.' : '해당하는 예약이 없습니다.') + '</div>';
+      html += '<div class="empty">' + (st.filter === '확인대기' ? '확인 대기 중인 예약이 없습니다.' : '해당하는 예약이 없습니다.') + '</div>';
     } else {
       if (s.upcoming.length) html += s.upcoming.map(card).join('');
       if (s.past.length) {
@@ -349,6 +357,7 @@
     var actions = '<a class="btn-s call" href="tel:' + esc(digits(r.phone)) + '">📞 전화</a>';
     if (r.status !== '확정') actions += '<button type="button" class="btn-s ok" data-act="confirm" data-id="' + esc(r.reservation_id) + '">확정</button>';
     if (r.status !== '취소') actions += '<button type="button" class="btn-s no" data-act="cancel" data-id="' + esc(r.reservation_id) + '">취소</button>';
+    if (r.status === '취소') actions += '<button type="button" class="btn-s del" data-act="delete" data-id="' + esc(r.reservation_id) + '">🗑️ 삭제</button>';
 
     var src = r.source ? '<span class="src-badge">' + esc(sourceLabel(r.source)) + '</span>' : '';
     var who = r.status === '취소' && r.cancelled_by === '손님' ? '<span class="cancel-tag">손님 직접 취소</span>' : '';
@@ -369,6 +378,18 @@
       btns[i].addEventListener('click', function () {
         var act = this.getAttribute('data-act');
         var id = this.getAttribute('data-id');
+        if (act === 'delete') {
+          if (!confirm('이 취소된 예약을 목록에서 완전히 삭제할까요?')) return;
+          var btn = this; btn.disabled = true;
+          admin('admin.reservation.delete', { reservation_id: id }).then(function () {
+            toast('삭제했습니다.');
+            return loadData();
+          }).catch(function (err) {
+            toast(err.code === 'UNKNOWN_ACTION' ? 'Apps Script(Code.gs) 재배포가 필요해요.' : (err.message || '삭제하지 못했어요.'));
+            btn.disabled = false;
+          });
+          return;
+        }
         var status = act === 'confirm' ? '확정' : '취소';
         if (status === '취소' && !confirm('이 예약을 취소로 바꿀까요?\n손님께 취소로 안내됩니다.')) return;
         this.disabled = true;
@@ -378,6 +399,23 @@
         }).catch(function (err) {
           toast(err.message || '변경하지 못했어요.');
           loadData();
+        });
+      });
+    }
+    var purgeBtn = $('purgeCancelledBtn');
+    if (purgeBtn) {
+      purgeBtn.addEventListener('click', function () {
+        var msg = st.dateFilter
+          ? (fmtDateKo(st.dateFilter) + '의 취소된 예약을 모두 삭제할까요?')
+          : '취소된 예약을 모두 삭제할까요?';
+        if (!confirm(msg)) return;
+        purgeBtn.disabled = true;
+        admin('admin.reservation.purgeCancelled', { date: st.dateFilter }).then(function (res) {
+          toast((res.deleted || 0) + '건 삭제했습니다.');
+          return loadData();
+        }).catch(function (err) {
+          toast(err.code === 'UNKNOWN_ACTION' ? 'Apps Script(Code.gs) 재배포가 필요해요.' : (err.message || '삭제하지 못했어요.'));
+          purgeBtn.disabled = false;
         });
       });
     }
@@ -576,6 +614,30 @@
         renderReservations();
       });
     }
+
+    function syncDateButtons() {
+      var today = todayKey();
+      $('resDateToday').classList.toggle('on', st.dateFilter === today);
+      $('resDateAll').classList.toggle('on', !st.dateFilter);
+    }
+    $('resDateFilter').addEventListener('change', function () {
+      st.dateFilter = this.value || '';
+      syncDateButtons();
+      renderReservations();
+    });
+    $('resDateToday').addEventListener('click', function () {
+      var today = todayKey();
+      st.dateFilter = today;
+      $('resDateFilter').value = today;
+      syncDateButtons();
+      renderReservations();
+    });
+    $('resDateAll').addEventListener('click', function () {
+      st.dateFilter = '';
+      $('resDateFilter').value = '';
+      syncDateButtons();
+      renderReservations();
+    });
 
     $('saveHours').addEventListener('click', function () {
       var open = $('openTime').value, close = $('closeTime').value;
