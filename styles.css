@@ -1163,6 +1163,55 @@ button { cursor: pointer; }
 .svc-edit .actions { display: flex; gap: 7px; margin-top: 10px; }
 .svc-edit.off { opacity: .6; }
 
+/* 날짜 필터 및 취소 삭제 버튼 */
+.date-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.date-filter input[type="date"] {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: .9rem;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 40px;
+}
+
+.chip-date {
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink-soft);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: .84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  min-height: 40px;
+}
+.chip-date.on {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.btn-s.del {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid rgba(169, 59, 54, .25);
+}
+
+.purge-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
 .add-svc {
   background: #FFFDFB;
   border: 1px dashed var(--line-strong);

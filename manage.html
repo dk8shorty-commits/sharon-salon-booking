@@ -80,6 +80,12 @@
 
       <div class="src-stats" id="srcStats"></div>
 
+      <div class="date-filter" id="dateFilterBar">
+        <input type="date" id="resDateFilter" aria-label="날짜 선택">
+        <button type="button" class="chip-date" id="resDateToday">오늘</button>
+        <button type="button" class="chip-date on" id="resDateAll">전체 날짜</button>
+      </div>
+
       <div class="chips" id="resChips">
         <button type="button" class="chip on" data-filter="확인대기">확인 대기 <span class="cnt" data-cnt="확인대기">0</span></button>
         <button type="button" class="chip" data-filter="확정">확정 <span class="cnt" data-cnt="확정">0</span></button>
